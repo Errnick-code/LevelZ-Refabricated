@@ -1,0 +1,16 @@
+{
+  "additional_wants": {
+    "count": 32.0,
+    "id": "minecraft:diamond"
+  },
+  "gives": {
+    "id": "levelz:strange_potion"
+  },
+  "max_uses": 1.0,
+  "reputation_discount": 0.05,
+  "wants": {
+    "count": 64.0,
+    "id": "minecraft:emerald"
+  },
+  "xp": 30.0
+}

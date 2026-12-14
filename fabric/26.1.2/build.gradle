@@ -1,0 +1,108 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+def loaderTag = 'fabric'
+def mcVersion = project.minecraft_version
+
+version = "${rootProject.mod_version}+${mcVersion}"
+group = rootProject.maven_group
+
+base {
+    archivesName = "${rootProject.archives_base_name}-${loaderTag}"
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "levelz" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir file('../shared/src/main/resources')
+        }
+    }
+    client {
+        resources {
+            srcDir file('../shared/src/client/resources')
+        }
+    }
+}
+
+repositories {
+    maven { url "https://maven.shedaniel.me/" }
+    maven { url "https://maven.terraformersmc.com/" }
+    maven { url "https://maven.bai.lol" }
+    maven { url "https://api.modrinth.com/maven" }
+}
+
+dependencies {
+    minecraft  "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    implementation files('../../libs/libz-1.1.1+26.1.2.jar')
+
+    compileOnly files('../../libs/trinkets-4.0.0-beta.3+26.1.jar')
+
+    compileOnly files('../../libs/spell_engine-fabric-1.10.9+26.1.2.jar')
+
+    implementation("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") {
+        exclude(group: "net.fabricmc.fabric-api")
+    }
+
+    implementation("com.terraformersmc:modmenu:${project.mod_menu_version}") {
+        exclude(group: "net.fabricmc.fabric-api")
+    }
+}
+
+processResources {
+    inputs.property "version", project.version
+    inputs.property "minecraft_version", project.minecraft_version
+    inputs.property "loader_version", project.loader_version
+    inputs.property "fabric_version", project.fabric_version
+    inputs.property "cloth_config_version", project.cloth_config_version
+
+    filesMatching("fabric.mod.json") {
+        expand inputs.properties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+
+    withSourcesJar()
+
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+    archiveVersion = "${rootProject.mod_version}+${mcVersion}"
+
+    from("${rootDir}/LICENSE") {
+        rename { "${it}_${project.base.archivesName}" }
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+}
