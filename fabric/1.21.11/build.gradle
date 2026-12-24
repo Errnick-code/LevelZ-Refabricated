@@ -5,8 +5,9 @@ plugins {
 
 def loaderTag = 'fabric'
 def mcVersion = project.minecraft_version
+def levelzVersion = project.findProperty('mod_version') ?: rootProject.mod_version
 
-version = "${rootProject.mod_version}+${mcVersion}"
+version = "${levelzVersion}+${mcVersion}"
 group = rootProject.maven_group
 
 base {
@@ -87,7 +88,7 @@ java {
 }
 
 jar {
-    archiveVersion = "${rootProject.mod_version}+${mcVersion}"
+    archiveVersion = "${levelzVersion}+${mcVersion}"
 
     from("${rootDir}/LICENSE") {
         rename { "${it}_${project.base.archivesName}" }

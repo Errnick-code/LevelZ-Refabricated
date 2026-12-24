@@ -5,6 +5,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import dev.errnicraft.levelz_refabricated.access.LevelManagerAccess;
 import dev.errnicraft.levelz_refabricated.level.LevelManager;
 import net.minecraft.core.Holder;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AnvilMenu;
@@ -44,6 +45,44 @@ public class RestrictionHelper {
         }
 
         return false;
+    }
+
+    private static boolean quickMoveWouldEquip(Player player, AbstractContainerMenu screenHandler, Slot slot, ItemStack stack) {
+        if (!(screenHandler instanceof InventoryMenu)) {
+            return false;
+        }
+
+        int index = screenHandler.slots.indexOf(slot);
+        if (index < 9 || index > 44) {
+            return false;
+        }
+
+        EquipmentSlot equipmentSlot = player.getEquipmentSlotForItem(stack);
+        if (equipmentSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+            int pos = 8 - equipmentSlot.getIndex();
+            if (pos >= 5 && pos <= 8 && !screenHandler.slots.get(pos).hasItem()) {
+                return true;
+            }
+        }
+
+        if (equipmentSlot == EquipmentSlot.OFFHAND && !screenHandler.slots.get(45).hasItem()) {
+            return true;
+        }
+
+        for (int i = 46; i < screenHandler.slots.size(); i++) {
+            Slot equipSlot = screenHandler.slots.get(i);
+            if (isTrinketSlot(equipSlot) && !equipSlot.hasItem() && equipSlot.mayPlace(stack)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean isSawmillResultSlot(AbstractContainerMenu screenHandler, Slot slot) {
+        return screenHandler.getClass().getName().equals("net.mehvahdjukaar.sawmill.SawmillMenu")
+                && !slot.getItem().isEmpty()
+                && screenHandler.slots.indexOf(slot) == 1;
     }
 
     private static boolean isTrinketSlot(Slot slot) {
@@ -110,22 +149,20 @@ public class RestrictionHelper {
                     }
                 }
 
+                if (isSawmillResultSlot(screenHandler, slot)) {
+                    return !levelManager.hasRequiredCraftingLevel(slot.getItem().getItem());
+                }
+
                 if (!slot.getItem().isEmpty()) {
                     ItemStack slotStack = slot.getItem();
-                    boolean isNonNormalSlot = !slot.getClass().equals(Slot.class);
-                    boolean isTrinket = isTrinketSlot(slot);
-                    boolean isEquipSlot = screenHandler instanceof InventoryMenu && isNonNormalSlot;
 
                     if (isBackpackStorageSlot(slot)) {
                         return false;
                     }
 
-                    if (isEquipSlot || isTrinket) {
-
-                        return !levelManager.hasRequiredItemLevel(slotStack.getItem());
+                    if (!levelManager.hasRequiredItemLevel(slotStack.getItem())) {
+                        return quickMoveWouldEquip(playerEntity, screenHandler, slot, slotStack);
                     }
-
-                    return !levelManager.hasRequiredItemLevel(slotStack.getItem());
                 }
                 return false;
 
@@ -168,6 +205,10 @@ public class RestrictionHelper {
                 if (slot == outputSlot && !slot.getItem().isEmpty()) {
                     return !levelManager.hasRequiredCraftingLevel(slot.getItem().getItem());
                 }
+            }
+
+            if (isSawmillResultSlot(screenHandler, slot)) {
+                return !levelManager.hasRequiredCraftingLevel(slot.getItem().getItem());
             }
 
             if (screenHandler instanceof AnvilMenu anvilScreenHandler) {
